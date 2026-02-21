@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
+import { api } from "./lib/api";
 
 function Home() {
   return (
@@ -39,18 +41,120 @@ function Home() {
 }
 
 function Agendar() {
+  const [loading, setLoading] = useState(false);
+  const [ok, setOk] = useState(false);
+
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    city: "",
+    message: "",
+  });
+
+  async function submit() {
+    if (!form.name.trim()) {
+      alert("Preencha seu nome 🙂");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await api.post("/public/leads", form);
+      setOk(true);
+    } catch (e) {
+      alert("Não consegui enviar. Confere se o backend está rodando.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
       <div className="max-w-2xl mx-auto px-4 py-14">
         <Link to="/" className="text-sm text-zinc-600 hover:underline">
           ← Voltar
         </Link>
-        <h1 className="mt-4 text-2xl font-bold">Pedido de agendamento</h1>
-        <p className="mt-2 text-zinc-600">
-          (Já já vamos colocar o formulário conectado no backend.)
-        </p>
+
+        <div className="mt-4 rounded-3xl border border-zinc-200 bg-white shadow-sm p-6">
+          <h1 className="text-2xl font-bold">Pedido de agendamento</h1>
+          <p className="mt-2 text-zinc-600">
+            Envie as infos básicas e eu retorno confirmando disponibilidade.
+          </p>
+
+          {ok ? (
+            <div className="mt-6 rounded-2xl border border-green-200 bg-green-50 p-4">
+              <div className="font-semibold">Pedido enviado ✅</div>
+              <div className="text-sm text-zinc-700 mt-1">
+                Já recebi seu pedido. Vou te responder em breve.
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 grid gap-3">
+              <Field label="Nome" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+              <Field label="WhatsApp" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+              <Field label="Email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
+              <Field label="Cidade/Bairro" value={form.city} onChange={(v) => setForm({ ...form, city: v })} />
+              <TextArea
+                label="Mensagem (quantos gatos, rotina, meds, etc.)"
+                value={form.message}
+                onChange={(v) => setForm({ ...form, message: v })}
+              />
+
+              <button
+                onClick={submit}
+                disabled={loading}
+                className="mt-2 px-5 py-3 rounded-2xl bg-zinc-900 text-white hover:opacity-90 disabled:opacity-60"
+              >
+                {loading ? "Enviando..." : "Enviar pedido"}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <label className="grid gap-1">
+      <span className="text-sm font-medium text-zinc-700">{label}</span>
+      <input
+        className="px-4 py-3 rounded-2xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-zinc-300"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
+function TextArea({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <label className="grid gap-1">
+      <span className="text-sm font-medium text-zinc-700">{label}</span>
+      <textarea
+        className="min-h-[120px] px-4 py-3 rounded-2xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-zinc-300"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
   );
 }
 
