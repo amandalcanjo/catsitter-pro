@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+}
+
+model Owner {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  pets      Pet[]
+  bookings  Booking[]
+}
+
+model Pet {
+  id            String   @id @default(cuid())
+  ownerId       String
+  owner         Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  name          String
+  gender        String?
+  ageYears      Int?
+  temperament   String?
+  feeding       String?
+  litter        String?
+  meds          String?
+  notes         String?
+
+  createdAt     DateTime @default(now())
+  bookings      BookingPet[]
+}
+
+model Booking {
+  id           String   @id @default(cuid())
+
+  ownerId      String
+  owner        Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  startDate    DateTime
+  endDate      DateTime
+  visitsPerDay Int      @default(1)
+  serviceType  String   @default("Visita")
+  status       String   @default("pending")
+  notes        String?
+
+  createdAt    DateTime @default(now())
+  pets         BookingPet[]
+  visits       Visit[]
+}
+
+model BookingPet {
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  petId     String
+  pet       Pet     @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, petId])
+}
+
+model Visit {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  scheduledAt DateTime
+  doneAt      DateTime?
+
+  fed         Boolean  @default(false)
+  water       Boolean  @default(false)
+  litterBox   Boolean  @default(false)
+  play        Boolean  @default(false)
+
+  notes       String?
+  photoUrls   String?
+  status      String   @default("pending")
+
+  createdAt   DateTime @default(now())
+}
+
+model Lead {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  email     String?
+  city      String?
+  message   String?
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime @default(now())
+  status    String   @default("new")
+}
